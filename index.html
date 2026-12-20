@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스쿨메이트 (School Mate)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard / Inter 폰트 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome 아이콘 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#334155',
+            },
+            brand: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              500: '#3B82F6',
+              600: '#2563EB',
+              700: '#1D4ED8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F1F5F9;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 스크롤바 숨김 (모바일 감성) */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card-shadow {
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    .tab-active {
+      color: #2563EB;
+      font-weight: 700;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center">
+
+  <!-- 앱 전체 컨테이너 (모바일 최적화 최대 너비 + PC 중앙 정렬) -->
+  <div class="w-full max-w-md bg-slate-50 min-h-screen flex flex-col relative shadow-2xl border-x border-slate-200/60">
+
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-navy-900 text-white px-5 pt-5 pb-4 rounded-b-3xl shadow-md">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="bg-brand-600 text-[11px] font-bold px-2 py-0.5 rounded-full tracking-wide">SCHOOL MATE</span>
+            <span id="header-weather" class="text-xs text-slate-300 flex items-center gap-1">
+              <i class="fa-solid fa-sun text-amber-400"></i> 맑음 3°C
+            </span>
+          </div>
+          <h1 id="header-school-name" class="text-xl font-extrabold mt-1 tracking-tight">한빛중학교</h1>
+          <p id="header-date" class="text-xs text-slate-300 mt-0.5">2026년 12월 20일 (일)</p>
+        </div>
+        <button id="open-settings-btn" aria-label="설정" class="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+          <i class="fa-solid fa-sliders text-sm"></i>
+        </button>
+      </div>
+      <!-- D-Day 배지 바 -->
+      <div class="mt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <span class="shrink-0 text-[11px] bg-brand-600/30 border border-brand-500/40 text-blue-100 px-3 py-1 rounded-full font-semibold">
+          <i class="fa-regular fa-calendar-check mr-1"></i>겨울방학 <strong id="dday-vacation">D-11</strong>
+        </span>
+        <span id="header-class-badge" class="shrink-0 text-[11px] bg-white/10 text-slate-100 px-3 py-1 rounded-full font-medium">
+          2학년 3반
+        </span>
+        <span id="data-mode-badge" class="shrink-0 text-[11px] bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 px-3 py-1 rounded-full font-medium">
+          데모 모드
+        </span>
+      </div>
+    </header>
+
+    <!-- 토스트 / 안내 메시지 영역 -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-navy-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+      <i class="fa-solid fa-circle-info text-brand-400"></i>
+      <span id="toast-message">알림 메시지</span>
+    </div>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="flex-1 px-4 pt-4 pb-24 space-y-4">
+
+      <!-- [1] 홈 탭 -->
+      <section id="tab-home" class="tab-content space-y-4 fade-in">
+        <!-- 오늘의 시간표 카드 -->
+        <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-navy-900 flex items-center gap-2 text-base">
+              <span class="w-7 h-7 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xs"><i class="fa-solid fa-clock"></i></span>
+              오늘의 시간표
+            </h2>
+            <button data-goto="timetable" class="text-xs text-brand-600 font-semibold hover:underline">전체보기 <i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+          </div>
+          <div id="home-timetable-list" class="grid grid-cols-3 gap-2">
+            <!-- JS로 렌더링 -->
+          </div>
+          <p id="home-timetable-status" class="text-[11px] text-slate-500 mt-3 flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-info text-brand-500"></i> 현재 교시 정보를 불러오는 중...
+          </p>
+        </div>
+
+        <!-- 오늘의 급식 카드 -->
+        <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-navy-900 flex items-center gap-2 text-base">
+              <span class="w-7 h-7 rounded-xl bg-orange-50 text-orange-500 flex items-center justify-center text-xs"><i class="fa-solid fa-utensils"></i></span>
+              오늘의 급식
+            </h2>
+            <button data-goto="meal" class="text-xs text-brand-600 font-semibold hover:underline">급식 연구소 <i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+          </div>
+          <div class="flex gap-3 items-center">
+            <img id="home-meal-img" src="https://placehold.co/120x120/EFF6FF/1D4ED8?text=LUNCH" alt="급식 이미지" class="w-20 h-20 rounded-2xl object-cover border border-slate-100 shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div id="home-meal-menu" class="text-sm font-medium text-navy-800 leading-snug"></div>
+              <div class="mt-2 flex items-center gap-2">
+                <span id="home-meal-cal" class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">0 kcal</span>
+                <span class="text-[11px] text-brand-600 font-semibold"><i class="fa-solid fa-thumbs-up mr-0.5"></i>만족도 투표 중</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 다음 학교 행사 카드 -->
+        <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-navy-900 flex items-center gap-2 text-base">
+              <span class="w-7 h-7 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs"><i class="fa-solid fa-calendar-days"></i></span>
+              다음 학교 행사
+            </h2>
+            <button data-goto="calendar" class="text-xs text-brand-600 font-semibold hover:underline">캘린더 <i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+          </div>
+          <div id="home-next-event" class="space-y-2">
+            <!-- JS로 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 하단 오늘의 재미있는 콘텐츠 미리보기 -->
+        <div class="bg-gradient-to-br from-navy-900 to-brand-700 text-white rounded-3xl p-4 card-shadow">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full">오늘의 한 줄 명언</span>
+            <button data-goto="fun" class="text-xs text-blue-100 hover:text-white font-semibold">더 많은 콘텐츠 <i class="fa-solid fa-arrow-right ml-0.5"></i></button>
+          </div>
+          <p id="home-quote" class="text-sm font-semibold mt-3 leading-relaxed">"작은 습관이 쌓여 큰 차이를 만든다."</p>
+          <p id="home-quote-author" class="text-[11px] text-blue-200 mt-1">- 제임스 클리어</p>
+        </div>
+      </section>
+
+      <!-- [2] 시간표 탭 -->
+      <section id="tab-timetable" class="tab-content hidden space-y-4 fade-in">
+        <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-navy-900 text-base">시간표 매니저</h2>
+            <div class="flex gap-1.5">
+              <select id="tt-grade" class="text-xs bg-slate-100 rounded-xl px-2.5 py-1.5 font-semibold text-navy-800 outline-none">
+                <option value="1">1학년</option>
+                <option value="2" selected>2학년</option>
+                <option value="3">3학년</option>
+              </select>
+              <select id="tt-class" class="text-xs bg-slate-100 rounded-xl px-2.5 py-1.5 font-semibold text-navy-800 outline-none">
+                <option value="1">1반</option>
+                <option value="2">2반</option>
+                <option value="3" selected>3반</option>
+                <option value="4">4반</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 요일 선택 탭 -->
+          <div id="tt-day-tabs" class="grid grid-cols-5 gap-1.5 mb-4">
+            <!-- JS 렌더링 -->
+          </div>
+
+          <!-- 시간표 리스트 -->
+          <div id="tt-detail-list" class="space-y-2.5">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- [3] 급식 탭 -->
+      <section id="tab-meal" class="tab-content hidden space-y-4 fade-in">
+        <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-navy-900 text-base">급식 연구소</h2>
+            <div class="flex bg-slate-100 rounded-xl p-1 text-xs font-semibold">
+              <button id="meal-btn-today" class="px-3 py-1 rounded-lg bg-white text-brand-600 shadow-sm transition">오늘</button>
+              <button id="meal-btn-tomorrow" class="px-3 py-1 rounded-lg text-slate-500 transition">내일</button>
+            </div>
+          </div>
+
+          <div class="flex gap-3 items-start mb-4">
+            <img id="meal-detail-img" src="https://placehold.co/160x160/EFF6FF/1D4ED8?text=MENU" alt="급식 메뉴" class="w-24 h-24 rounded-2xl object-cover border border-slate-100 shrink-0" />
+            <div class="flex-1">
+              <p id="meal-detail-date" class="text-xs text-slate-400 font-medium">2026년 12월 20일</p>
+              <h3 id="meal-detail-title" class="text-sm font-bold text-navy-900 mt-0.5">중식 식단</h3>
+              <p id="meal-detail-cal" class="text-xs font-semibold text-brand-600 mt-1">0 kcal</p>
+              <p id="meal-detail-ntr" class="text-[11px] text-slate-500 mt-1 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <ul id="meal-detail-list" class="space-y-2 mb-4">
+            <!-- JS 렌더링 -->
+          </ul>
+
+          <!-- 오늘의 급식 만족도 투표 -->
+          <div class="border-t border-slate-100 pt-4">
+            <h3 class="text-xs font-bold text-navy-800 mb-2">오늘의 급식 만족도 투표 (익명)</h3>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-meal-vote="good" class="meal-vote-btn p-2.5 rounded-2xl border border-slate-200 hover:border-brand-500 hover:bg-brand-50 text-xs font-semibold transition flex flex-col items-center gap-1">
+                <span class="text-lg">😋</span>
+                <span>최고예요</span>
+                <span id="vote-count-good" class="text-[10px] text-slate-400">0표</span>
+              </button>
+              <button data-meal-vote="soso" class="meal-vote-btn p-2.5 rounded-2xl border border-slate-200 hover:border-brand-500 hover:bg-brand-50 text-xs font-semibold transition flex flex-col items-center gap-1">
+                <span class="text-lg">🙂</span>
+                <span>보통이에요</span>
+                <span id="vote-count-soso" class="text-[10px] text-slate-400">0표</span>
+              </button>
+              <button data-meal-vote="bad" class="meal-vote-btn p-2.5 rounded-2xl border border-slate-200 hover:border-brand-500 hover:bg-brand-50 text-xs font-semibold transition flex flex-col items-center gap-1">
+                <span class="text-lg">🤔</span>
+                <span>아쉬워요</span>
+                <span id="vote-count-bad" class="text-[10px] text-slate-400">0표</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 인기 급식 순위 -->
+        <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
+          <h3 class="font-bold text-navy-900 text-sm mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-ranking-star text-amber-500"></i> 우리 학교 인기 급식 TOP 3
+          </h3>
+          <div id="meal-ranking-list" class="space-y-2.5">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- [4] 학사일정 탭 -->
+      <section id="tab-calendar" class="tab-content hidden space-y-4 fade-in">
+        <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-navy-900 text-base">학교 이벤트 캘린더</h2>
+            <span class="text-xs font-bold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">2026년 12월</span>
+          </div>
+          <!-- 요일 헤더 -->
+          <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 mb-2">
+            <span class="text-rose-500">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="text-brand-600">토</span>
+          </div>
+          <!-- 달력 그리드 -->
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center text-xs">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 주요 학사일정 목록 -->
+        <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
+          <h3 class="font-bold text-navy-900 text-sm mb-3">주요 행사 및 D-Day</h3>
+          <div id="calendar-event-list" class="space-y-2.5">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- [5] 재미있는 콘텐츠 탭 -->
+      <section id="tab-fun" class="tab-content hidden space-y-4 fade-in">
+        <!-- 오늘의 랜덤 상식 -->
+        <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full">오늘의 랜덤 상식</span>
+            <button id="refresh-trivia-btn" class="text-xs text-slate-500 hover:text-brand-600 font-semibold"><i class="fa-solid fa-rotate mr-1"></i>다른 상식</button>
+          </div>
+          <p id="fun-trivia-text" class="text-sm font-medium text-navy-800 leading-relaxed mt-2"></p>
+        </div>
+
+        <!-- 학교생활 밸런스 게임 -->
+        <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">밸런스 게임</span>
+            <button id="next-balance-btn" class="text-xs text-slate-500 hover:text-indigo-600 font-semibold">다음 질문 <i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+          </div>
+          <h3 id="balance-question" class="text-sm font-bold text-navy-900 mb-3 text-center"></h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="balance-opt-a" class="p-3 rounded-2xl border-2 border-slate-100 hover:border-brand-500 bg-slate-50 text-xs font-bold text-navy-800 transition text-center min-h-[76px] flex flex-col items-center justify-center gap-1"></button>
+            <button id="balance-opt-b" class="p-3 rounded-2xl border-2 border-slate-100 hover:border-indigo-500 bg-slate-50 text-xs font-bold text-navy-800 transition text-center min-h-[76px] flex flex-col items-center justify-center gap-1"></button>
+          </div>
+          <div id="balance-result-bar" class="hidden mt-3 space-y-1">
+            <div class="flex justify-between text-[11px] font-bold">
+              <span id="balance-pct-a" class="text-brand-600">50%</span>
+              <span id="balance-pct-b" class="text-indigo-600">50%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
+              <div id="balance-fill-a" class="bg-brand-600 h-full transition-all duration-500" style="width: 50%"></div>
+              <div id="balance-fill-b" class="bg-indigo-500 h-full transition-all duration-500" style="width: 50%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 가장 좋아하는 과목 투표 -->
+        <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
+          <h3 class="font-bold text-navy-900 text-sm mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-heart text-rose-500"></i> 가장 좋아하는 과목 투표
+          </h3>
+          <div id="subject-poll-list" class="space-y-2">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 하단 고정 내비게이션 바 -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-2 py-2 grid grid-cols-5 z-30">
+      <button data-tab="home" class="nav-btn tab-active flex flex-col items-center gap-1 py-1 text-[11px] transition">
+        <i class="fa-solid fa-house text-base"></i><span>홈</span>
+      </button>
+      <button data-tab="timetable" class="nav-btn text-slate-400 flex flex-col items-center gap-1 py-1 text-[11px] transition">
+        <i class="fa-solid fa-table-cells text-base"></i><span>시간표</span>
+      </button>
+      <button data-tab="meal" class="nav-btn text-slate-400 flex flex-col items-center gap-1 py-1 text-[11px] transition">
+        <i class="fa-solid fa-bowl-food text-base"></i><span>급식</span>
+      </button>
+      <button data-tab="calendar" class="nav-btn text-slate-400 flex flex-col items-center gap-1 py-1 text-[11px] transition">
+        <i class="fa-regular fa-calendar text-base"></i><span>학사일정</span>
+      </button>
+      <button data-tab="fun" class="nav-btn text-slate-400 flex flex-col items-center gap-1 py-1 text-[11px] transition">
+        <i class="fa-solid fa-face-smile text-base"></i><span>재미</span>
+      </button>
+    </nav>
+
+    <!-- 설정 모달 (학교명 / NEIS 프록시 URL 설정) -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-navy-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-navy-900 text-base">스쿨메이트 설정</h3>
+          <button id="close-settings-btn" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block font-bold text-navy-800 mb-1">학교명</label>
+            <input id="setting-school-name" type="text" class="w-full bg-slate-100 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-brand-500" placeholder="예: 한빛중학교" />
+          </div>
+          <div>
+            <label class="block font-bold text-navy-800 mb-1">NEIS 프록시 API 주소 (선택)</label>
+            <input id="setting-proxy-url" type="url" class="w-full bg-slate-100 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-brand-500" placeholder="https://your-worker.workers.dev" />
+            <p class="text-[10px] text-slate-400 mt-1">
+              GitHub Pages 배포 시 인증키 보호를 위해 프록시 서버 URL만 입력하세요. 비워두면 데모 모드로 동작합니다.
+            </p>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button id="reset-demo-btn" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200 transition">초기화</button>
+          <button id="save-settings-btn" class="flex-1 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-bold hover:bg-brand-700 transition">저장하기</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 데모 데이터 정의 (NEIS API 연동 전 기본 제공 & 폴백용)
+    // =========================================================================
+    const PERIOD_TIMES = [
+      { period: 1, start: '09:00', end: '09:45' },
+      { period: 2, start: '09:55', end: '10:40' },
+      { period: 3, start: '10:50', end: '11:35' },
+      { period: 4, start: '11:45', end: '12:30' },
+      { period: 5, start: '13:30', end: '14:15' },
+      { period: 6, start: '14:25', end: '15:10' }
+    ];
+
+    const DEMO_TIMETABLES = {
+      '월': ['국어', '수학', '영어', '과학', '체육', '도덕'],
+      '화': ['수학', '사회', '국어', '미술', '음악', '영어'],
+      '수': ['영어', '과학', '수학', '정보', '국어', '자율'],
+      '목': ['역사', '국어', '체육', '수학', '영어', '진로'],
+      '금': ['과학', '영어', '사회', '기술가정', '수학', '동아리']
+    };
+
+    const DEMO_MEALS = {
+      today: {
+        dateLabel: '오늘 (2026년 12월 20일)',
+        title: '인기 특식 데이',
+        cal: '742 kcal',
+        ntr: '탄수화물 98g · 단백질 34g · 지방 22g',
+        img: 'https://placehold.co/160x160/EFF6FF/1D4ED8?text=DONKATSU',
+        items: ['현미밥', '어묵우동국', '등심돈까스 & 데미소스', '양배추샐러드', '배추김치', '샤인머스캣']
+      },
+      tomorrow: {
+        dateLabel: '내일 (2026년 12월 21일)',
+        title: '든든한 한식 데이',
+        cal: '688 kcal',
+        ntr: '탄수화물 104g · 단백질 29g · 지방 16g',
+        img: 'https://placehold.co/160x160/EEF2FF/3730A3?text=BIBIMBAP',
+        items: ['산채비빔밥', '계란후라이', '맑은콩나물국', '백김치', '수제요거트']
+      }
+    };
+
+    const DEMO_EVENTS = [
+      { day: 21, title: '동아리 발표회', type: '행사' },
+      { day: 24, title: '크리스마스 이브 학교 축제', type: '강조' },
+      { day: 25, title: '성탄절 (휴업)', type: '휴일' },
+      { day: 31, title: '겨울방학식', type: '강조' }
+    ];
+
+    const TRIVIA_LIST = [
+      '꿀은 수분 함량이 매우 낮아 밀봉만 잘하면 수천 년이 지나도 상하지 않습니다.',
+      '문어는 심장이 3개, 뇌가 9개(다리마다 신경절 존재)나 되는 똑똑한 생물입니다.',
+      '바나나는 식물학적으로 나무가 아니라 거대한 풀(초본식물)에 속합니다.',
+      '사람의 뇌는 몸무게의 약 2%에 불과하지만 전체 에너지의 약 20%를 사용합니다.'
+    ];
+
+    const QUOTES = [
+      { text: '작은 습관이 쌓여 큰 차이를 만든다.', author: '제임스 클리어' },
+      { text: '오늘 할 수 있는 일을 내일로 미루지 마라.', author: '벤자민 프랭클린' },
+      { text: '성공은 매일 반복되는 작은 노력의 합이다.', author: '로버트 콜리어' }
+    ];
+
+    const BALANCE_GAMES = [
+      { q: '급식에서 절대 포기 못 하는 것은?', a: '돈까스 + 떡볶이', b: '치킨마요 + 요구르트', votesA: 42, votesB: 31 },
+      { q: '만약 하루 동안 바꿀 수 있다면?', a: '1교시 체육 고정', b: '금요일 5교시 조기하교', votesA: 19, votesB: 64 },
+      { q: '시험 기간 공부 스타일은?', a: '아침형 집중 공부', b: '새벽형 벼락치기', votesA: 28, votesB: 45 }
+    ];
+
+    const MEAL_RANKINGS = [
+      { name: '치즈돈까스', votes: 128 },
+      { name: '로제떡볶이', votes: 96 },
+      { name: '치킨마요덮밥', votes: 84 }
+    ];
+
+    const INITIAL_SUBJECTS = [
+      { name: '체육', votes: 48 },
+      { name: '미술/음악', votes: 31 },
+      { name: '영어', votes: 22 },
+      { name: '과학', votes: 19 },
+      { name: '수학', votes: 14 }
+    ];
+
+    // =========================================================================
+    // 2. 상태 관리 (localStorage 활용)
+    // =========================================================================
+    const STORAGE_KEY = 'school_mate_state_v1';
+    const defaultState = {
+      schoolName: '한빛중학교',
+      proxyUrl: '',
+      grade: '2',
+      classNum: '3',
+      selectedDay: '월',
+      mealDay: 'today',
+      mealVotes: { good: 38, soso: 12, bad: 4 },
+      myMealVote: null,
+      balanceIdx: 0,
+      myBalanceVote: null,
+      subjects: INITIAL_SUBJECTS,
+      mySubjectVote: null
+    };
+
+    let state = { ...defaultState };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved) state = { ...defaultState, ...saved };
+    } catch (e) {
+      console.warn('저장된 상태를 불러오지 못했습니다:', e);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('상태 저장 실패:', e);
+      }
+    }
+
+    // 토스트 알림 함수 (alert 대체)
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // =========================================================================
+    // 3. UI 렌더링 함수들
+    // =========================================================================
+    function renderHeader() {
+      document.getElementById('header-school-name').textContent = state.schoolName;
+      document.getElementById('header-class-badge').textContent = `${state.grade}학년 ${state.classNum}반`;
+      const modeBadge = document.getElementById('data-mode-badge');
+      if (state.proxyUrl) {
+        modeBadge.textContent = 'API 연동 설정됨';
+        modeBadge.className = 'shrink-0 text-[11px] bg-blue-500/30 border border-blue-400/40 text-blue-100 px-3 py-1 rounded-full font-medium';
+      } else {
+        modeBadge.textContent = '데모 모드';
+        modeBadge.className = 'shrink-0 text-[11px] bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 px-3 py-1 rounded-full font-medium';
+      }
+
+      // 오늘 날짜 및 겨울방학 D-Day 계산
+      const now = new Date();
+      const weekNames = ['일', '월', '화', '수', '목', '금', '토'];
+      document.getElementById('header-date').textContent =
+        `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${weekNames[now.getDay()]})`;
+
+      const vacationDate = new Date(now.getFullYear(), 11, 31);
+      const diffDays = Math.ceil((vacationDate - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / (1000 * 60 * 60 * 24));
+      document.getElementById('dday-vacation').textContent = diffDays > 0 ? `D-${diffDays}` : (diffDays === 0 ? 'D-Day' : '방학 중');
+    }
+
+    function renderHome() {
+      const subjects = DEMO_TIMETABLES[state.selectedDay] || DEMO_TIMETABLES['월'];
+      const listEl = document.getElementById('home-timetable-list');
+      listEl.innerHTML = subjects.map((subj, idx) => `
+        <div class="bg-slate-50 border border-slate-100 rounded-2xl p-2.5 text-center">
+          <div class="text-[10px] font-bold text-slate-400">${idx + 1}교시</div>
+          <div class="text-xs font-bold text-navy-900 mt-0.5 truncate">${subj}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('home-timetable-status').innerHTML =
+        `<i class="fa-solid fa-circle-info text-brand-500"></i> ${state.selectedDay}요일 기준 시간표 (${state.grade}학년 ${state.classNum}반)`;
+
+      // 오늘의 급식 미리보기
+      const meal = DEMO_MEALS.today;
+      document.getElementById('home-meal-img').src = meal.img;
+      document.getElementById('home-meal-menu').textContent = meal.items.join(', ');
+      document.getElementById('home-meal-cal').textContent = meal.cal;
+
+      // 다음 학교 행사
+      const nextEvEl = document.getElementById('home-next-event');
+      const todayDate = new Date().getDate();
+      const upcoming = DEMO_EVENTS.filter(ev => ev.day >= todayDate).slice(0, 2);
+      const showEvents = upcoming.length ? upcoming : DEMO_EVENTS.slice(0, 2);
+      nextEvEl.innerHTML = showEvents.map(ev => {
+        const dday = ev.day - todayDate;
+        const ddayText = dday > 0 ? `D-${dday}` : (dday === 0 ? '오늘' : '종료');
+        const badgeClass = ev.type === '강조'
+          ? 'bg-rose-50 text-rose-600'
+          : (ev.type === '휴일' ? 'bg-amber-50 text-amber-600' : 'bg-indigo-50 text-indigo-600');
+        return `
+          <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-3.5 py-2.5">
+            <div>
+              <p class="text-xs font-bold text-navy-900">${ev.title}</p>
+              <p class="text-[10px] text-slate-400">12월 ${ev.day}일 · ${ev.type}</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${badgeClass}">${ddayText}</span>
+          </div>
+        `;
+      }).join('');
+
+      // 오늘의 명언
+      const quote = QUOTES[new Date().getDate() % QUOTES.length];
+      document.getElementById('home-quote').textContent = `"${quote.text}"`;
+      document.getElementById('home-quote-author').textContent = `- ${quote.author}`;
+    }
+
+    function renderTimetable() {
+      const days = ['월', '화', '수', '목', '금'];
+      const tabsEl = document.getElementById('tt-day-tabs');
+      tabsEl.innerHTML = days.map(day => {
+        const active = state.selectedDay === day;
+        return `
+          <button data-day="${day}" class="tt-day-btn py-2 rounded-xl text-xs font-bold transition ${
+            active ? 'bg-brand-600 text-white shadow-sm' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+          }">${day}</button>
+        `;
+      }).join('');
+
+      tabsEl.querySelectorAll('.tt-day-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedDay = btn.dataset.day;
+          saveState();
+          renderTimetable();
+          renderHome();
+        });
+      });
+
+      document.getElementById('tt-grade').value = state.grade;
+      document.getElementById('tt-class').value = state.classNum;
+
+      const subjects = DEMO_TIMETABLES[state.selectedDay] || DEMO_TIMETABLES['월'];
+      const detailEl = document.getElementById('tt-detail-list');
+      detailEl.innerHTML = subjects.map((subj, idx) => {
+        const time = PERIOD_TIMES[idx];
+        return `
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-white border border-slate-200 text-brand-600 font-extrabold text-xs flex items-center justify-center shadow-sm">${idx + 1}</span>
+              <div>
+                <p class="text-sm font-bold text-navy-900">${subj}</p>
+                <p class="text-[11px] text-slate-400">${time ? `${time.start} ~ ${time.end}` : '자율 시간'}</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-500 bg-white px-2.5 py-1 rounded-full border border-slate-100">
+              ${state.grade}-${state.classNum}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMeal() {
+      const isToday = state.mealDay === 'today';
+      const meal = DEMO_MEALS[state.mealDay];
+
+      const btnToday = document.getElementById('meal-btn-today');
+      const btnTomorrow = document.getElementById('meal-btn-tomorrow');
+      btnToday.className = `px-3 py-1 rounded-lg transition ${isToday ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500'}`;
+      btnTomorrow.className = `px-3 py-1 rounded-lg transition ${!isToday ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500'}`;
+
+      document.getElementById('meal-detail-img').src = meal.img;
+      document.getElementById('meal-detail-date').textContent = meal.dateLabel;
+      document.getElementById('meal-detail-title').textContent = meal.title;
+      document.getElementById('meal-detail-cal').textContent = meal.cal;
+      document.getElementById('meal-detail-ntr').textContent = meal.ntr;
+
+      document.getElementById('meal-detail-list').innerHTML = meal.items.map(item => `
+        <li class="flex items-center gap-2.5 bg-slate-50 px-3 py-2 rounded-xl text-xs font-semibold text-navy-800">
+          <i class="fa-solid fa-check text-brand-500 text-[10px]"></i> ${item}
+        </li>
+      `).join('');
+
+      // 급식 투표 카운트
+      document.getElementById('vote-count-good').textContent = `${state.mealVotes.good}표`;
+      document.getElementById('vote-count-soso').textContent = `${state.mealVotes.soso}표`;
+      document.getElementById('vote-count-bad').textContent = `${state.mealVotes.bad}표`;
+
+      document.querySelectorAll('.meal-vote-btn').forEach(btn => {
+        const key = btn.dataset.mealVote;
+        if (state.myMealVote === key) {
+          btn.classList.add('border-brand-500', 'bg-brand-50', 'ring-1', 'ring-brand-500');
+        } else {
+          btn.classList.remove('border-brand-500', 'bg-brand-50', 'ring-1', 'ring-brand-500');
+        }
+      });
+
+      // 인기 급식 순위
+      document.getElementById('meal-ranking-list').innerHTML = MEAL_RANKINGS.map((item, idx) => `
+        <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-3.5 py-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full ${idx === 0 ? 'bg-amber-400 text-white' : 'bg-slate-200 text-slate-600'} text-xs font-extrabold flex items-center justify-center">${idx + 1}</span>
+            <span class="text-xs font-bold text-navy-900">${item.name}</span>
+          </div>
+          <span class="text-[11px] font-semibold text-brand-600">${item.votes}표</span>
+        </div>
+      `).join('');
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      const year = 2026;
+      const month = 11; // 12월 (0-indexed)
+      const firstDay = new Date(year, month, 1).getDay();
+      const lastDate = new Date(year, month + 1, 0).getDate();
+      const todayDate = new Date().getDate();
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="h-10"></div>`;
+      }
+      for (let d = 1; d <= lastDate; d++) {
+        const ev = DEMO_EVENTS.find(e => e.day === d);
+        const isToday = d === todayDate;
+        html += `
+          <div class="h-10 rounded-xl flex flex-col items-center justify-center relative ${
+            isToday ? 'bg-brand-600 text-white font-bold shadow-sm' : 'hover:bg-slate-100 text-navy-800'
+          }">
+            <span>${d}</span>
+            ${ev ? `<span class="w-1.5 h-1.5 rounded-full mt-0.5 ${isToday ? 'bg-white' : (ev.type === '강조' ? 'bg-rose-500' : 'bg-brand-500')}"></span>` : ''}
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+
+      document.getElementById('calendar-event-list').innerHTML = DEMO_EVENTS.map(ev => {
+        const dday = ev.day - todayDate;
+        const ddayText = dday > 0 ? `D-${dday}` : (dday === 0 ? '오늘' : '지남');
+        return `
+          <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-3.5 py-2.5">
+            <div>
+              <p class="text-xs font-bold text-navy-900">${ev.title}</p>
+              <p class="text-[10px] text-slate-400">2026년 12월 ${ev.day}일 · ${ev.type}</p>
+            </div>
+            <span class="text-[11px] font-bold bg-white border border-slate-200 px-2.5 py-1 rounded-full text-navy-800">${ddayText}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    let triviaIdx = 0;
+    function renderTrivia() {
+      document.getElementById('fun-trivia-text').textContent = TRIVIA_LIST[triviaIdx % TRIVIA_LIST.length];
+    }
+
+    function renderBalanceGame() {
+      const game = BALANCE_GAMES[state.balanceIdx % BALANCE_GAMES.length];
+      document.getElementById('balance-question').textContent = game.q;
+      document.getElementById('balance-opt-a').textContent = game.a;
+      document.getElementById('balance-opt-b').textContent = game.b;
+
+      const bar = document.getElementById('balance-result-bar');
+      if (state.myBalanceVote) {
+        const total = game.votesA + game.votesB + 1;
+        const countA = game.votesA + (state.myBalanceVote === 'a' ? 1 : 0);
+        const pctA = Math.round((countA / total) * 100);
+        const pctB = 100 - pctA;
+        document.getElementById('balance-pct-a').textContent = `${pctA}%`;
+        document.getElementById('balance-pct-b').textContent = `${pctB}%`;
+        document.getElementById('balance-fill-a').style.width = `${pctA}%`;
+        document.getElementById('balance-fill-b').style.width = `${pctB}%`;
+        bar.classList.remove('hidden');
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function renderSubjectPoll() {
+      const total = state.subjects.reduce((sum, s) => sum + s.votes, 0) || 1;
+      const listEl = document.getElementById('subject-poll-list');
+      listEl.innerHTML = state.subjects.map((subj, idx) => {
+        const pct = Math.round((subj.votes / total) * 100);
+        const isMine = state.mySubjectVote === idx;
+        return `
+          <button data-subj-idx="${idx}" class="subj-poll-btn w-full text-left bg-slate-50 rounded-2xl p-2.5 border transition ${
+            isMine ? 'border-brand-500 ring-1 ring-brand-500 bg-brand-50/40' : 'border-slate-100 hover:border-slate-300'
+          }">
+            <div class="flex justify-between text-xs font-bold text-navy-900 mb-1">
+              <span>${subj.name} ${isMine ? '<span class="text-brand-600 text-[10px]">(내 선택)</span>' : ''}</span>
+              <span class="text-slate-500">${subj.votes}표 (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+              <div class="h-full bg-brand-600 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.subj-poll-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.subjIdx);
+          if (state.mySubjectVote !== null) {
+            state.subjects[state.mySubjectVote].votes = Math.max(0, state.subjects[state.mySubjectVote].votes - 1);
+          }
+          state.mySubjectVote = idx;
+          state.subjects[idx].votes += 1;
+          saveState();
+          renderSubjectPoll();
+          showToast('과목 투표가 반영되었어요!');
+        });
+      });
+    }
+
+    // =========================================================================
+    // 4. 탭 전환 및 이벤트 바인딩
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('tab-active');
+          btn.classList.remove('text-slate-400');
+        } else {
+          btn.classList.remove('tab-active');
+          btn.classList.add('text-slate-400');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function bindEvents() {
+      // 하단 내비게이션
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // 카드 내부 바로가기 버튼
+      document.querySelectorAll('[data-goto]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.goto));
+      });
+
+      // 학년/반 변경
+      document.getElementById('tt-grade').addEventListener('change', e => {
+        state.grade = e.target.value;
+        saveState();
+        renderHeader();
+        renderTimetable();
+        renderHome();
+      });
+      document.getElementById('tt-class').addEventListener('change', e => {
+        state.classNum = e.target.value;
+        saveState();
+        renderHeader();
+        renderTimetable();
+        renderHome();
+      });
+
+      // 급식 오늘/내일 전환
+      document.getElementById('meal-btn-today').addEventListener('click', () => {
+        state.mealDay = 'today';
+        saveState();
+        renderMeal();
+      });
+      document.getElementById('meal-btn-tomorrow').addEventListener('click', () => {
+        state.mealDay = 'tomorrow';
+        saveState();
+        renderMeal();
+      });
+
+      // 급식 만족도 투표
+      document.querySelectorAll('.meal-vote-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const voteKey = btn.dataset.mealVote;
+          if (state.myMealVote === voteKey) return;
+          if (state.myMealVote) state.mealVotes[state.myMealVote] = Math.max(0, state.mealVotes[state.myMealVote] - 1);
+          state.myMealVote = voteKey;
+          state.mealVotes[voteKey] += 1;
+          saveState();
+          renderMeal();
+          showToast('오늘의 급식 투표가 완료되었습니다!');
+        });
+      });
+
+      // 랜덤 상식 새로고침
+      document.getElementById('refresh-trivia-btn').addEventListener('click', () => {
+        triviaIdx += 1;
+        renderTrivia();
+      });
+
+      // 밸런스 게임
+      document.getElementById('balance-opt-a').addEventListener('click', () => {
+        state.myBalanceVote = 'a';
+        renderBalanceGame();
+      });
+      document.getElementById('balance-opt-b').addEventListener('click', () => {
+        state.myBalanceVote = 'b';
+        renderBalanceGame();
+      });
+      document.getElementById('next-balance-btn').addEventListener('click', () => {
+        state.balanceIdx = (state.balanceIdx + 1) % BALANCE_GAMES.length;
+        state.myBalanceVote = null;
+        renderBalanceGame();
+      });
+
+      // 설정 모달 열기/닫기/저장/초기화
+      const modal = document.getElementById('settings-modal');
+      document.getElementById('open-settings-btn').addEventListener('click', () => {
+        document.getElementById('setting-school-name').value = state.schoolName;
+        document.getElementById('setting-proxy-url').value = state.proxyUrl;
+        modal.classList.remove('hidden');
+      });
+      document.getElementById('close-settings-btn').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('save-settings-btn').addEventListener('click', () => {
+        const newName = document.getElementById('setting-school-name').value.trim();
+        const newUrl = document.getElementById('setting-proxy-url').value.trim();
+        if (newName) state.schoolName = newName;
+        state.proxyUrl = newUrl;
+        saveState();
+        renderHeader();
+        modal.classList.add('hidden');
+        showToast('설정이 저장되었습니다!');
+      });
+      document.getElementById('reset-demo-btn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = JSON.parse(JSON.stringify(defaultState));
+        renderAll();
+        modal.classList.add('hidden');
+        showToast('초기 상태로 되돌렸습니다.');
+      });
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderHome();
+      renderTimetable();
+      renderMeal();
+      renderCalendar();
+      renderTrivia();
+      renderBalanceGame();
+      renderSubjectPoll();
+    }
+
+    // 앱 초기화
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
